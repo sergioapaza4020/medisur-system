@@ -1,3 +1,13 @@
+## [1.5.0](https://github.com/sergioapaza4020/medisur-system/compare/v1.4.0...v1.5.0) (2026-12-10)
+
+### Features
+
+* add and modify really a lot of things ([1e1e142](https://github.com/sergioapaza4020/medisur-system/commit/1e1e142e5d4b5f7422105d75fe415503527f18f4))
+
+### Bug Fixes
+
+* resolve tests ([882d1e7](https://github.com/sergioapaza4020/medisur-system/commit/882d1e7af2538f10140d66b7abaede40d3fb5507))
+
 ## [1.4.0](https://github.com/sergioapaza4020/medisur-system/compare/v1.3.0...v1.4.0) (2026-10-29)
 
 ### Features
