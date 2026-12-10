@@ -31,7 +31,7 @@ const labels: Record<keyof PatientRegistration, string> = {
   name: 'Nombres',
   lastname: 'Apellidos',
   email: 'Correo electrónico',
-  ci: 'Documento de identidad',
+  ci: 'Cédula de Identidad (CI)',
   password: 'Contraseña inicial',
 };
 
@@ -130,8 +130,8 @@ export default function AdministrativePatientRegistration() {
           <Stack spacing={3}>
             <Typography variant='h6'>Buscar una cuenta existente</Typography>
             <Typography>
-              Busca por nombre, correo o documento antes de registrar al paciente. También se muestran cuentas inactivas
-              y de otros perfiles para evitar duplicados.
+              Busca por nombre, correo o CI antes de registrar al paciente. También se muestran cuentas inactivas y de
+              otros perfiles para evitar duplicados.
             </Typography>
             <Box
               component='form'
@@ -145,7 +145,7 @@ export default function AdministrativePatientRegistration() {
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField
                   fullWidth
-                  label='Nombre, correo o documento'
+                  label='Nombre, correo o CI'
                   name='search'
                   value={search}
                   disabled={busy}
@@ -170,7 +170,7 @@ export default function AdministrativePatientRegistration() {
                         <tr>
                           <th>Nombre</th>
                           <th>Correo</th>
-                          <th>Documento</th>
+                          <th>CI</th>
                           <th>Perfil</th>
                           <th>Estado</th>
                         </tr>

@@ -6,6 +6,20 @@ import { apiClient } from '../http/axiosClient';
 vi.mock('../http/axiosClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 beforeEach(() => vi.clearAllMocks());
 describe('Schedule HTTP client', () => {
+  it('registers a workday through the existing endpoint without sending calculated slots or capacity', async () => {
+    const dto = {
+      idSpecialty: 2,
+      date: '2026-11-02',
+      startTime: '08:00',
+      endTime: '12:30',
+      durationMinutes: 30,
+      requestedPatients: 6,
+    };
+    const result = { durationMinutes: 30, requestedPatients: 6, maxCapacity: 9, unusedMinutes: 90, schedules: [] };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { data: result } });
+    expect(await schedulesService.createWorkday(dto)).toEqual(result);
+    expect(apiClient.post).toHaveBeenCalledWith('/schedules', dto);
+  });
   it('reuses the pagination contract for own specialties', async () => {
     const query = { page: 2, limit: 5 };
     const result = { data: [], meta: { ...query, total: 0, totalPages: 0 } };

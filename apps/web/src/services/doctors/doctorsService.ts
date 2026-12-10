@@ -9,7 +9,7 @@ import type {
   DoctorsPage,
   DoctorsQuery,
   DoctorSelectionPage,
-  SpecialtySelectionPage,
+  OperationalSpecialtySelectionPage,
   PublicDoctorsPage,
 } from '@/types/doctors';
 import type { PaginationQuery } from '@/types/pagination';
@@ -18,8 +18,9 @@ export const doctorsService = {
   publicPage(query: PaginationQuery): Promise<PublicDoctorsPage> {
     return publicRead('/doctors/public', query);
   },
-  async selectionSpecialties(query: PaginationQuery): Promise<SpecialtySelectionPage> {
-    return (await apiClient.get<SpecialtySelectionPage>('/doctors/selection-specialties', { params: query })).data;
+  async selectionSpecialties(query: PaginationQuery): Promise<OperationalSpecialtySelectionPage> {
+    return (await apiClient.get<OperationalSpecialtySelectionPage>('/doctors/selection-specialties', { params: query }))
+      .data;
   },
   async bySpecialty(id: number, query: PaginationQuery): Promise<DoctorSelectionPage> {
     return (await apiClient.get<DoctorSelectionPage>(`/doctors/by-specialty/${id}`, { params: query })).data;

@@ -21,7 +21,7 @@ import { PaginatedResult } from 'src/common/types/pagination.type';
 import {
   DoctorSelection,
   PublicDoctor,
-  SpecialtySelection,
+  OperationalSpecialtySelection,
 } from 'src/common/types/doctor-selection.type';
 import { SpecialtiesQueryDto } from 'src/dtos/specialties/specialties.dto';
 import { StorageService } from '../storage/storage.service';
@@ -85,11 +85,28 @@ export class DoctorsService {
 
   async getSelectionSpecialties(
     query = new PaginationQueryDto(),
-  ): Promise<PaginatedResult<SpecialtySelection>> {
+  ): Promise<PaginatedResult<OperationalSpecialtySelection>> {
     const result = await this.specialtiesService.getAll(
       Object.assign(new SpecialtiesQueryDto(), query, { status: RecordStatus.ACTIVE }),
     );
-    return { ...result, data: result.data.map(({ idSpecialty, name }) => ({ idSpecialty, name })) };
+    const ids = result.data.map(({ idSpecialty }) => idSpecialty);
+    const associated = ids.length
+      ? await this.operationalDoctorsQuery()
+          .select('specialty.idSpecialty', 'idSpecialty')
+          .distinct(true)
+          .orderBy()
+          .andWhere('specialty.idSpecialty IN (:...ids)', { ids })
+          .getRawMany<{ idSpecialty: number }>()
+      : [];
+    const available = new Set(associated.map(({ idSpecialty }) => Number(idSpecialty)));
+    return {
+      ...result,
+      data: result.data.map(({ idSpecialty, name }) => ({
+        idSpecialty,
+        name,
+        hasActiveDoctors: available.has(idSpecialty),
+      })),
+    };
   }
 
   // Shared operational consultation for selection, schedules and appointments.
@@ -99,15 +116,25 @@ export class DoctorsService {
     query = new PaginationQueryDto(),
   ): Promise<PaginatedResult<DoctorSelection>> {
     await this.specialtiesService.getActiveById(idSpecialty);
-    const qb = this.repository
+    const qb = this.operationalDoctorsQuery().andWhere('specialty.idSpecialty = :idSpecialty', {
+      idSpecialty,
+    });
+    const result = await paginate(qb, query);
+    return {
+      ...result,
+      data: result.data.map(({ idDoctor, user }) => ({
+        idDoctor,
+        name: user.name,
+        lastname: user.lastname,
+      })),
+    };
+  }
+
+  private operationalDoctorsQuery() {
+    return this.repository
       .createQueryBuilder('doctor')
       .innerJoinAndSelect('doctor.user', 'user')
-      .innerJoin(
-        'doctor.specialties',
-        'specialty',
-        'specialty.idSpecialty = :idSpecialty AND specialty.isActive = true',
-        { idSpecialty },
-      )
+      .innerJoin('doctor.specialties', 'specialty', 'specialty.isActive = true')
       .innerJoin(
         'user.roles',
         'doctorRole',
@@ -118,15 +145,6 @@ export class DoctorsService {
       .andWhere('doctor.isActive = true')
       .andWhere('user.isActive = true')
       .orderBy('doctor.idDoctor', 'ASC');
-    const result = await paginate(qb, query);
-    return {
-      ...result,
-      data: result.data.map(({ idDoctor, user }) => ({
-        idDoctor,
-        name: user.name,
-        lastname: user.lastname,
-      })),
-    };
   }
 
   async searchRegistrationUsers(query: UsersQueryDto) {

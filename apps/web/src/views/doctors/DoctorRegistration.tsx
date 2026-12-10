@@ -156,7 +156,7 @@ export default function DoctorRegistration() {
           <Stack spacing={3}>
             <Typography variant='h6'>Seleccionar cuenta existente</Typography>
             <Typography>
-              Busca por nombre, correo o documento. Se conservarán los datos y roles actuales de la cuenta.
+              Busca por nombre, correo o CI. Se conservarán los datos y roles actuales de la cuenta.
             </Typography>
             {['user.create', 'user.assign-roles', 'user.get-all'].every(hasPermission) && (
               <Button component={Link} href='/dashboard/users'>
@@ -175,7 +175,7 @@ export default function DoctorRegistration() {
                 <TextField
                   fullWidth
                   name='search'
-                  label='Nombre, correo o documento'
+                  label='Nombre, correo o CI'
                   value={search}
                   disabled={busy}
                   onChange={(event) => setSearch(event.target.value)}
@@ -199,7 +199,7 @@ export default function DoctorRegistration() {
                         <tr>
                           <th>Nombre</th>
                           <th>Correo</th>
-                          <th>Documento</th>
+                          <th>CI</th>
                           <th>Estado</th>
                           <th>Acción</th>
                         </tr>

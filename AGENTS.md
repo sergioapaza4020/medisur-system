@@ -425,11 +425,11 @@ Corregir la causa del error.
 
 Los scripts de la raíz delegan en Turborepo: `pnpm lint`, `pnpm format`, `pnpm test` y `pnpm build`. `pnpm lint:fix` y `pnpm format:fix` aplican correcciones. Para ejecutar scripts de una aplicación, usar `pnpm --filter medisur-system-backend <script>` o `pnpm --filter medisur-system-frontend <script>`; `api` y `web` son nombres de carpetas, no los nombres de los paquetes.
 
-El script raíz `check-types` existe, pero ninguna aplicación define actualmente ese script. Los scripts de lint del frontend invocan `next lint`; su presencia no garantiza que funcionen con la versión declarada de Next.js. La CI configura Node.js 24.14.1 y pnpm 10.33.0, y ejecuta instalación con `--frozen-lockfile`, lint, test y build; no ejecuta `format`.
+El script raíz `check-types` ejecuta `tsc --noEmit --incremental false` en ambas aplicaciones, incluyendo los archivos de pruebas. El lint del frontend utiliza `eslint .`. La CI configura Node.js 24.14.1 y pnpm 10.33.0, y ejecuta instalación con `--frozen-lockfile`, lint, test y build; no ejecuta `format`.
 
 Los scripts de la raíz delegan en Turborepo: `pnpm lint`, `pnpm format`, `pnpm test` y `pnpm build`. `pnpm lint:fix` y `pnpm format:fix` aplican correcciones. Para ejecutar scripts de una aplicación, usar `pnpm --filter medisur-system-backend <script>` o `pnpm --filter medisur-system-frontend <script>`; `api` y `web` son nombres de carpetas, no los nombres de los paquetes.
 
-El script raíz `check-types` existe, pero ninguna aplicación define actualmente ese script. Los scripts de lint del frontend invocan `next lint`; su presencia no garantiza que funcionen con la versión declarada de Next.js. La CI configura Node.js 24.14.1 y pnpm 10.33.0, y ejecuta instalación con `--frozen-lockfile`, lint, test y build; no ejecuta `format`.
+El script raíz `check-types` ejecuta `tsc --noEmit --incremental false` en ambas aplicaciones, incluyendo los archivos de pruebas. El lint del frontend utiliza `eslint .`. La CI configura Node.js 24.14.1 y pnpm 10.33.0, y ejecuta instalación con `--frozen-lockfile`, lint, test y build; no ejecuta `format`.
 
 ---
 

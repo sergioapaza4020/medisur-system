@@ -16,7 +16,8 @@
     "test": "vitest run --passWithNoTests",
     "test:ci": "vitest run --coverage --reporter=default --passWithNoTests",
     "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check-types": "tsc --noEmit --incremental false"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",

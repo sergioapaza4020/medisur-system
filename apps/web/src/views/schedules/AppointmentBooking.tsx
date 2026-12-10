@@ -80,7 +80,7 @@ export default function AppointmentBooking({
           </Typography>
           <Typography>
             {bookingFor
-              ? `Reserva administrativa en nombre de ${bookingFor.name} ${bookingFor.lastname}, documento ${bookingFor.ci}.`
+              ? `Reserva administrativa en nombre de ${bookingFor.name} ${bookingFor.lastname}, Cédula de Identidad (CI) ${bookingFor.ci}.`
               : 'Se reservará el bloque completo para tu cuenta de paciente.'}
           </Typography>
           {error && <Alert severity='error'>{error}</Alert>}

@@ -20,7 +20,12 @@ import { validatePersonalData } from '@/utils/patientRegistration';
 import AccountPhoto from './AccountPhoto';
 import { useAuth } from '@/components/auth/AuthGuard';
 
-const fields = { name: 'Nombre', lastname: 'Apellido', email: 'Correo electrónico', ci: 'Documento' } as const;
+const fields = {
+  name: 'Nombre',
+  lastname: 'Apellido',
+  email: 'Correo electrónico',
+  ci: 'Cédula de Identidad (CI)',
+} as const;
 
 export default function AccountDetails() {
   const [saved, setSaved] = useState<MyAccount | null>(null);

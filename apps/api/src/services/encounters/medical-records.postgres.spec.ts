@@ -1,3 +1,4 @@
+import { ScheduleRule } from 'src/entities/schedules/schedule-rule.entity';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { MedicalRecord } from 'src/entities/medical-records/medical-record.entity';
@@ -52,6 +53,7 @@ postgres('Unique patient medical record in PostgreSQL', () => {
       schema,
       extra: { options: `-c search_path=${schema},public`, max: 8 },
       entities: [
+        ScheduleRule,
         MedicalRecord,
         Encounter,
         Appointment,

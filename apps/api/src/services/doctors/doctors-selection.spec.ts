@@ -60,7 +60,7 @@ describe('Operational doctor selection', () => {
     jest.spyOn(repository, 'createQueryBuilder').mockReturnValue(qb);
     jest.spyOn(qb, 'getManyAndCount').mockResolvedValue([
       [
-        {
+        repository.create({
           idDoctor: 4,
           user: {
             idUser: 10,
@@ -72,7 +72,7 @@ describe('Operational doctor selection', () => {
             password: 'secret',
           },
           createdBy: 7,
-        } as Doctor,
+        }),
       ],
       12,
     ]);
@@ -212,7 +212,7 @@ describe('Operational doctor selection', () => {
         },
         specialties: [],
       },
-    ] as Doctor[];
+    ].map((record) => repository.create(record));
     jest.spyOn(qb, 'getManyAndCount').mockResolvedValue([records, records.length]);
     const query = Object.assign(new PaginationQueryDto(), { page: 1, limit: 6 });
     const result = await service.getPublicPage(query);
@@ -255,9 +255,19 @@ describe('Operational doctor selection', () => {
     },
   );
 
-  it('reuses the active specialty catalog and strips administrative fields', async () => {
+  it('reuses the active specialty catalog and batches operational associations without duplicates', async () => {
+    const repository = source.getRepository(Doctor);
+    const qb = repository.createQueryBuilder('doctor');
+    jest.spyOn(repository, 'createQueryBuilder').mockReturnValue(qb);
+    const read = jest
+      .spyOn(qb, 'getRawMany')
+      .mockResolvedValue([{ idSpecialty: 2 }, { idSpecialty: 2 }]);
     specialties.getAll.mockResolvedValueOnce({
-      data: [{ idSpecialty: 2, name: 'Cardiología', isActive: true, createdBy: 7 }],
+      data: [
+        { idSpecialty: 2, name: 'Cardiología', isActive: true, createdBy: 7 },
+        { idSpecialty: 3, name: 'Sin médicos', isActive: true },
+        { idSpecialty: 4, name: 'Solo inactivos', isActive: true },
+      ],
       meta: { page: 2, limit: 5, total: 6, totalPages: 2 },
     });
     const query = Object.assign(new PaginationQueryDto(), { page: 2, limit: 5 });
@@ -265,7 +275,41 @@ describe('Operational doctor selection', () => {
     expect(specialties.getAll).toHaveBeenCalledWith(
       expect.objectContaining({ page: 2, limit: 5, status: 'active' }),
     );
-    expect(result.data).toEqual([{ idSpecialty: 2, name: 'Cardiología' }]);
+    expect(result.data).toEqual([
+      { idSpecialty: 2, name: 'Cardiología', hasActiveDoctors: true },
+      { idSpecialty: 3, name: 'Sin médicos', hasActiveDoctors: false },
+      { idSpecialty: 4, name: 'Solo inactivos', hasActiveDoctors: false },
+    ]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(qb.getQuery()).toContain('SELECT DISTINCT');
+    expect(qb.getQuery()).not.toContain('ORDER BY');
+    for (const alias of ['doctor', 'user', 'specialty', 'doctorRole']) {
+      expect(qb.getQuery()).toContain(`"${alias}"."is_active" = true`);
+      expect(qb.getQuery()).toContain(`"${alias}"."deleted_at" IS NULL`);
+    }
+    expect(qb.getParameters()).toMatchObject({ ids: [2, 3, 4], doctorRoleName: 'DOCTOR' });
     expect(result.meta).toMatchObject({ total: 6, page: 2 });
+  });
+
+  it('skips the association query for an empty catalog', async () => {
+    specialties.getAll.mockResolvedValueOnce({
+      data: [],
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    });
+    const createQuery = jest.spyOn(source.getRepository(Doctor), 'createQueryBuilder');
+    expect((await service.getSelectionSpecialties()).data).toEqual([]);
+    expect(createQuery).not.toHaveBeenCalled();
+  });
+
+  it('propagates association lookup errors instead of enabling unknown specialties', async () => {
+    specialties.getAll.mockResolvedValueOnce({
+      data: [{ idSpecialty: 2, name: 'Cardiología', isActive: true }],
+      meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    const repository = source.getRepository(Doctor);
+    const qb = repository.createQueryBuilder('doctor');
+    jest.spyOn(repository, 'createQueryBuilder').mockReturnValue(qb);
+    jest.spyOn(qb, 'getRawMany').mockRejectedValueOnce(new Error('database unavailable'));
+    await expect(service.getSelectionSpecialties()).rejects.toThrow('database unavailable');
   });
 });

@@ -42,7 +42,7 @@ export function validatePersonalData(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) || form.email.trim().length > 254)
     errors.email = 'Ingresa un correo electrónico válido';
   if (!/^[A-Za-z0-9][A-Za-z0-9 .-]{2,29}$/.test(form.ci.trim()))
-    errors.ci = 'Ingresa un documento válido de entre 3 y 30 caracteres';
+    errors.ci = 'Ingresa una Cédula de Identidad (CI) válida de entre 3 y 30 caracteres';
   return errors;
 }
 

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import type * as ReactModule from 'react';
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MedicalAvailability from './MedicalAvailability';
 import AvailabilityCalendar from './AvailabilityCalendar';
@@ -94,7 +94,10 @@ async function load() {
   for (let i = 0; i < 12; i++) await Promise.resolve();
   return cleanup;
 }
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-02T12:00:00Z'));
   vi.clearAllMocks();
   mocks.denied.clear();
   mocks.select = null;
@@ -104,6 +107,19 @@ beforeEach(() => {
   mocks.availability.mockResolvedValue({ data: [], meta: { totalPages: 0 } });
 });
 describe('Medical availability calendar', () => {
+  it('clears doctor, date and results when the shared selector invalidates a specialty', async () => {
+    mocks.availability.mockResolvedValue({ data: [block], meta: { totalPages: 1 } });
+    await load();
+    render();
+    mocks.select?.(null, specialty);
+    expect(mocks.states[0]).toBeNull();
+    expect(mocks.states[2]).toBe('');
+    expect(mocks.states[3]).toBeNull();
+    mocks.availability.mockClear();
+    await load();
+    expect(mocks.availability).not.toHaveBeenCalled();
+    expect(render()).toContain('Selecciona un médico');
+  });
   it.each(['schedule.get-availability', 'doctor.get-by-specialty'])('requires %s', (permission) => {
     mocks.denied.add(permission);
     expect(render()).toContain('No tienes permiso');

@@ -64,8 +64,8 @@ vi.mock('@/components/pagination/ListPagination', () => ({
 
 const specialtyQuery = { page: 1, limit: 10 };
 const query = { page: 1, limit: 10 };
-const cardiology = { idSpecialty: 1, name: 'Cardiología' };
-const pediatrics = { idSpecialty: 2, name: 'Pediatría' };
+const cardiology = { idSpecialty: 1, name: 'Cardiología', hasActiveDoctors: true };
+const pediatrics = { idSpecialty: 2, name: 'Pediatría', hasActiveDoctors: true };
 const specialties = { data: [cardiology, pediatrics], meta: { page: 1, limit: 10, total: 12, totalPages: 2 } };
 const doctors = {
   data: [{ idDoctor: 4, name: 'Ana', lastname: 'Pérez' }],
@@ -162,12 +162,14 @@ describe('Doctors by specialty', () => {
     mocks.effects[0]();
     await flush();
     expect(render()).toContain('No hay especialidades activas disponibles');
+    mocks.states[1] = specialties;
     loadedDoctors();
     mocks.doctors.mockResolvedValueOnce({ data: [], meta: { ...query, total: 0, totalPages: 0 } });
     render();
     mocks.effects[1]();
     await flush();
-    expect(render()).toContain('No hay médicos activos asociados a esta especialidad');
+    expect(render()).toContain('Sin médicos disponibles');
+    expect(mocks.states[5]).toBeNull();
   });
 
   it('handles catalog and invalid-specialty errors with independent retries', async () => {
@@ -181,6 +183,9 @@ describe('Doctors by specialty', () => {
     expect(render()).toContain('Catálogo no disponible');
     mocks.buttons.get('Reintentar especialidades')?.();
     expect(mocks.states[3]).toBe(1);
+    mocks.states[1] = specialties;
+    mocks.states[4] = null;
+    mocks.states[2] = { query: specialtyQuery, refresh: 1 };
     loadedDoctors();
     mocks.doctors.mockRejectedValueOnce({
       isAxiosError: true,
@@ -234,5 +239,75 @@ describe('Doctors by specialty', () => {
     expect(select).toHaveBeenCalledWith(doctors.data[0], cardiology);
     mocks.buttons.get('Pediatría')?.();
     expect(select).toHaveBeenLastCalledWith(null, pediatrics);
+  });
+  it.each([undefined, false])('disables specialties without confirmed active doctors (%s)', (hasActiveDoctors) => {
+    mocks.states[1] = { ...specialties, data: [{ ...cardiology, hasActiveDoctors }] };
+    const select = vi.fn();
+    const html = render(select);
+    expect(html).toContain('Sin médicos disponibles');
+    expect(html).toMatch(/<button[^>]*disabled=""/);
+    expect(html).toContain('No hay especialidades con médicos disponibles en este momento.');
+    // Even a direct invocation of the handler cannot bypass the disabled state.
+    mocks.buttons.get('Cardiología — Sin médicos disponibles')?.();
+    mocks.effects[1]();
+    expect(mocks.states[5]).toBeNull();
+    expect(mocks.doctors).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it('clears an invalidated selection and notifies availability to clear dependent state', async () => {
+    loadedDoctors();
+    mocks.states[1] = { ...specialties, data: [{ ...cardiology, hasActiveDoctors: false }] };
+    mocks.specialties.mockResolvedValueOnce(mocks.states[1]);
+    const select = vi.fn();
+    render(select);
+    mocks.effects[0]();
+    await flush();
+    expect(mocks.states[5]).toBeNull();
+    expect(mocks.states[7]).toBeNull();
+    expect(mocks.states[8]).toBeNull();
+    expect(select).toHaveBeenCalledWith(null, cardiology);
+    render(select);
+    mocks.effects[1]();
+    expect(mocks.doctors).not.toHaveBeenCalled();
+  });
+
+  it('reflects deactivation and reactivation from a refreshed catalog in both selector modes', async () => {
+    for (const select of [undefined, vi.fn()]) {
+      mocks.specialties.mockResolvedValueOnce({
+        ...specialties,
+        data: [{ ...cardiology, hasActiveDoctors: false }],
+      });
+      render(select);
+      mocks.effects[0]();
+      await flush();
+      expect(render(select)).toContain('Sin médicos disponibles');
+      mocks.specialties.mockResolvedValueOnce(specialties);
+      mocks.effects[0]();
+      await flush();
+      expect(render(select)).not.toContain('Sin médicos disponibles');
+      mocks.buttons.get('Cardiología')?.();
+      expect(mocks.states[5]).toEqual(cardiology);
+      mocks.states[5] = null;
+    }
+  });
+
+  it('refreshes catalog and selected doctors on window focus and removes its listener', () => {
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+    vi.stubGlobal('window', { addEventListener, removeEventListener });
+    try {
+      render();
+      const cleanup = mocks.effects[3]();
+      expect(addEventListener).toHaveBeenCalledWith('focus', expect.any(Function));
+      const reload = addEventListener.mock.calls[0][1] as () => void;
+      reload();
+      expect(mocks.states[3]).toBe(1);
+      expect(mocks.states[9]).toBe(1);
+      if (typeof cleanup === 'function') cleanup();
+      expect(removeEventListener).toHaveBeenCalledWith('focus', reload);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

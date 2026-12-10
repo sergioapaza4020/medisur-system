@@ -81,7 +81,7 @@ function AccessList({ idUser, mode }: { idUser: number; mode: 'manage' | 'mine' 
                 {current.page.data.map((grant) => (
                   <Stack key={grant.idGrant} spacing={1}>
                     <Typography variant='subtitle1'>
-                      {grant.patient.name} {grant.patient.lastname} · Documento: {grant.patient.ci}
+                      {grant.patient.name} {grant.patient.lastname} · Cédula de Identidad (CI): {grant.patient.ci}
                     </Typography>
                     <Typography>
                       Médico: {grant.beneficiary.name} {grant.beneficiary.lastname}

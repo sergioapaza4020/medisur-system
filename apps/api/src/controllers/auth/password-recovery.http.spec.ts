@@ -88,7 +88,7 @@ describe('HU-AUTH-01 password recovery HTTP', () => {
     jest.restoreAllMocks();
     user.isActive = true;
   });
-  const post = (body: unknown) => request(server).post('/api/auth/forgot-password').send(body);
+  const post = (body: object) => request(server).post('/api/auth/forgot-password').send(body);
 
   it('is public, normalizes email, stores only a random token hash with 15-minute expiry, and sends via MailService', async () => {
     const start = Date.now();

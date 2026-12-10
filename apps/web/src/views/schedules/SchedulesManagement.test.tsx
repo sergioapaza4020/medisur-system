@@ -3,7 +3,7 @@ import type * as ReactModule from 'react';
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import type * as MuiModule from '@mui/material';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SchedulesManagement from './SchedulesManagement';
 import type ScheduleRegistration from './ScheduleRegistration';
@@ -94,7 +94,10 @@ function render() {
 async function flush() {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 }
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-03T02:00:00Z'));
   vi.clearAllMocks();
   mocks.denied.clear();
   mocks.editor = null;
@@ -116,6 +119,17 @@ describe('Own schedule management', () => {
     mocks.effects[0]();
     await flush();
     expect(mocks.mine).toHaveBeenCalledWith({ page: 2, limit: 5 });
+  });
+  it.each(['2026-11-01', '2026-11-02', '2026-11-03'])('controls editing for %s in Bolivia', (date) => {
+    mocks.states[1] = { ...page, data: [{ ...schedule, date }] };
+    const html = render();
+    const past = date === '2026-11-01';
+    expect(html).toContain(date);
+    expect(html.includes('No se pueden modificar horarios cuya fecha ya pasó.')).toBe(past);
+    expect(/<button[^>]* disabled=""[^>]*>Modificar horario 9/.test(html)).toBe(past);
+    mocks.buttons.get('Modificar horario 9')?.();
+    render();
+    expect(Boolean(mocks.editor)).toBe(!past);
   });
   it('passes the complete current values to the reused form and refreshes after saving', () => {
     render();

@@ -1,3 +1,4 @@
+import { ScheduleRecurrenceService } from './schedule-recurrence.service';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Doctor } from 'src/entities/doctors/doctors.entity';
@@ -6,6 +7,10 @@ import { ScheduleHistory } from 'src/entities/schedules/schedule-history.entity'
 import { SchedulesService } from './schedules.service';
 
 describe('Schedule changes and traceability', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
   const doctor = { idDoctor: 3 };
   const specialty = { idSpecialty: 2, name: 'Cardiología' };
   const current = {
@@ -40,6 +45,8 @@ describe('Schedule changes and traceability', () => {
   };
   let query: jest.Mock;
   beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-11-03T02:00:00Z'));
+    jest.spyOn(ScheduleRecurrenceService.prototype, 'assertRules').mockResolvedValue();
     doctors = { findOne: jest.fn().mockResolvedValue(doctor) };
     specialties = { findOne: jest.fn().mockResolvedValue(specialty) };
     qb = {
@@ -70,6 +77,20 @@ describe('Schedule changes and traceability', () => {
     service = new SchedulesService({
       transaction: (callback: (manager: unknown) => unknown) => callback(manager),
     } as unknown as DataSource);
+  });
+  it('rejects a past stored date even if the requested date is today', async () => {
+    schedules.findOne.mockResolvedValue({ ...current, date: '2026-11-01' });
+    await expect(service.update(9, dto, 7)).rejects.toMatchObject({
+      response: { statusCode: 409, message: 'No se pueden modificar horarios cuya fecha ya pasó.' },
+    });
+    expect(schedules.save).not.toHaveBeenCalled();
+    expect(history.save).not.toHaveBeenCalled();
+  });
+  it('permits changes to tomorrow’s schedule', async () => {
+    schedules.findOne.mockResolvedValue({ ...current, date: '2026-11-03' });
+    await expect(service.update(9, { ...dto, date: '2026-11-03' }, 7)).resolves.toMatchObject({
+      version: 2,
+    });
   });
   it('keeps the identifier, increments version and saves before/after with the session author in the transaction', async () => {
     await expect(service.update(9, dto, 7)).resolves.toMatchObject({

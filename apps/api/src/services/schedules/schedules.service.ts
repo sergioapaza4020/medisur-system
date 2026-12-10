@@ -13,6 +13,12 @@ import { Specialty } from 'src/entities/specialties/specialties.entity';
 import { CreateScheduleDto } from 'src/dtos/schedules/create-schedule.dto';
 import { PaginationQueryDto } from 'src/dtos/common/pagination-query.dto';
 import { paginate } from '@common/utils/paginate';
+import {
+  boliviaScheduleToday,
+  scheduleRegistrationError,
+  workdayPlan,
+  SCHEDULE_SELECTION_INTERVAL_MINUTES,
+} from '@common/utils/schedule-registration';
 
 import { AvailabilityQueryDto } from 'src/dtos/schedules/availability-query.dto';
 import { AvailabilityBlock } from '@common/types/availability.type';
@@ -20,13 +26,77 @@ import { PaginatedResult } from '@common/types/pagination.type';
 
 import { UpdateScheduleDto } from 'src/dtos/schedules/update-schedule.dto';
 import { ScheduleHistory, ScheduleState } from 'src/entities/schedules/schedule-history.entity';
+import { RegisterScheduleDto } from 'src/dtos/schedules/register-schedule.dto';
+import { ScheduleRule } from 'src/entities/schedules/schedule-rule.entity';
+import { occurrenceDates, recurrenceError } from '@common/utils/schedule-recurrence';
+import {
+  ACTIVE_RULE_SQL,
+  ACTIVE_OR_OCCUPIED_SQL,
+  ScheduleRecurrenceService,
+  timeOverlapSql,
+} from './schedule-recurrence.service';
 
 @Injectable()
 export class SchedulesService {
   constructor(private readonly dataSource: DataSource) {}
 
+  private get recurrence() {
+    return new ScheduleRecurrenceService(this.dataSource);
+  }
+
+  private assertEditableDate(date: string | null) {
+    if (date !== null && date < boliviaScheduleToday())
+      throw new ConflictException('No se pueden modificar horarios cuya fecha ya pasó.');
+  }
+
+  async deactivateRule(id: number, idUser: number) {
+    return this.dataSource.transaction(async (manager) => {
+      const own = await this.ownDoctor(manager, idUser);
+      await manager
+        .getRepository(Doctor)
+        .findOne({ where: { idDoctor: own.idDoctor }, lock: { mode: 'pessimistic_write' } });
+      const doctor = await this.ownDoctor(manager, idUser);
+      const repository = manager.getRepository(ScheduleRule);
+      const rule = await repository.findOne({
+        where: { idScheduleRule: id, doctor: { idDoctor: doctor.idDoctor } },
+      });
+      if (!rule) throw new NotFoundException('Regla propia no encontrada.');
+      this.assertEditableDate(rule.endDate);
+      await repository.update(id, { isActive: false, updatedBy: idUser });
+      return { idScheduleRule: id, isActive: false };
+    });
+  }
+
+  async rules(idUser: number, query: PaginationQueryDto) {
+    const doctor = await this.ownDoctor(this.dataSource.manager, idUser);
+    return paginate(
+      this.dataSource
+        .getRepository(ScheduleRule)
+        .createQueryBuilder('rule')
+        .select([
+          'rule.idScheduleRule',
+          'rule.startDate',
+          'rule.endDate',
+          'rule.daysOfWeek',
+          'rule.startTime',
+          'rule.endTime',
+          'rule.durationMinutes',
+          'rule.requestedPatients',
+          'rule.isActive',
+        ])
+        .where('rule.id_doctor = :idDoctor', { idDoctor: doctor.idDoctor })
+        .orderBy('rule.idScheduleRule', 'DESC'),
+      query,
+    );
+  }
+
   async availability(query: AvailabilityQueryDto): Promise<PaginatedResult<AvailabilityBlock>> {
     this.validateDateRange(query);
+    await this.recurrence.materialize(
+      query.idDoctor,
+      query.date || query.from!,
+      query.date || query.to!,
+    );
     const qb = this.availableQuery(this.dataSource.manager).andWhere(
       'doctor.idDoctor = :idDoctor',
       { idDoctor: query.idDoctor },
@@ -91,6 +161,7 @@ export class SchedulesService {
         'specialty.idSpecialty',
       ])
       .where('schedule.isActive = true')
+      .andWhere(ACTIVE_RULE_SQL)
       .andWhere('schedule.startTime < schedule.endTime')
       .andWhere(
         '(schedule.date + schedule.startTime) > (CURRENT_TIMESTAMP AT TIME ZONE :timeZone)',
@@ -196,13 +267,21 @@ export class SchedulesService {
     dto: CreateScheduleDto,
     exceptId?: number,
   ) {
+    await this.recurrence.assertRules(
+      manager,
+      doctor.idDoctor,
+      { date: dto.date },
+      dto.startTime,
+      dto.endTime,
+    );
     const qb = manager
       .getRepository(Schedule)
       .createQueryBuilder('schedule')
       .where('schedule.id_doctor = :id', { id: doctor.idDoctor })
       .andWhere('schedule.date = :date', { date: dto.date })
       .andWhere('schedule.isActive = true')
-      .andWhere('schedule.startTime < :end AND schedule.endTime > :start', {
+      .andWhere(ACTIVE_OR_OCCUPIED_SQL)
+      .andWhere(timeOverlapSql('schedule'), {
         start: dto.startTime,
         end: dto.endTime,
       });
@@ -243,6 +322,11 @@ export class SchedulesService {
         relations: { doctor: true, specialty: true },
       });
       if (!current) throw new NotFoundException('Horario propio no encontrado');
+      this.assertEditableDate(current.date);
+      if (current.idScheduleRule)
+        throw new BadRequestException(
+          'No se puede editar un cupo recurrente individualmente. Desactiva su regla para detener nuevas disponibilidades.',
+        );
       if (current.version !== dto.expectedVersion)
         throw new ConflictException('El horario cambió. Recarga sus valores antes de modificarlo');
       const before = this.state(current);
@@ -276,8 +360,29 @@ export class SchedulesService {
     });
   }
 
-  async create(dto: CreateScheduleDto, idUser: number) {
+  async create(dto: RegisterScheduleDto, idUser: number) {
+    const error = scheduleRegistrationError(
+      dto.date,
+      dto.startTime,
+      dto.endTime,
+      boliviaScheduleToday(),
+    );
+    if (error) throw new BadRequestException(error);
+    const repeatError = recurrenceError(dto);
+    if (repeatError) throw new BadRequestException(repeatError);
     this.validateInterval(dto);
+    const isWorkday = dto.durationMinutes !== undefined || dto.requestedPatients !== undefined;
+    if (
+      isWorkday &&
+      [dto.startTime, dto.endTime].some(
+        (time) => Number(time.slice(3)) % SCHEDULE_SELECTION_INTERVAL_MINUTES !== 0,
+      )
+    )
+      throw new BadRequestException('Selecciona inicio y fin en intervalos de 15 minutos.');
+    const plan = isWorkday
+      ? workdayPlan(dto.startTime, dto.endTime, dto.durationMinutes!, dto.requestedPatients ?? NaN)
+      : null;
+    if (plan?.error) throw new BadRequestException(plan.error);
     return this.dataSource.transaction(async (manager) => {
       const own = await this.ownDoctor(manager, idUser);
       // Serialize all schedule creation and specialty assignments for the same doctor.
@@ -287,7 +392,67 @@ export class SchedulesService {
       const doctor = await this.ownDoctor(manager, idUser);
       const specialty = await this.activeSpecialty(manager, doctor, dto.idSpecialty);
       const repository = manager.getRepository(Schedule);
+      if (dto.recurrenceType === 'WEEKLY') {
+        if (!plan)
+          throw new BadRequestException('Configura duración y pacientes para la recurrencia.');
+        await this.recurrence.assertRules(
+          manager,
+          doctor.idDoctor,
+          dto,
+          dto.startTime,
+          dto.endTime,
+        );
+        await this.recurrence.assertConcrete(
+          manager,
+          doctor.idDoctor,
+          dto,
+          dto.startTime,
+          dto.endTime,
+        );
+        const rule = await manager.getRepository(ScheduleRule).save({
+          doctor,
+          specialty,
+          startDate: dto.date,
+          endDate: dto.endDate ?? null,
+          daysOfWeek: dto.daysOfWeek!,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          durationMinutes: dto.durationMinutes!,
+          requestedPatients: dto.requestedPatients!,
+          createdBy: idUser,
+        });
+        return {
+          idScheduleRule: rule.idScheduleRule,
+          recurrenceType: 'WEEKLY' as const,
+          nextOccurrences: occurrenceDates(dto),
+          maxCapacity: plan.maxCapacity,
+          requestedPatients: plan.slots.length,
+          durationMinutes: dto.durationMinutes!,
+          unusedMinutes: plan.unusedMinutes,
+          schedules: [],
+        };
+      }
       await this.assertNoOverlap(manager, doctor, dto);
+      if (plan) {
+        const blocks = plan.slots.map(({ startTime, endTime }) =>
+          repository.create({
+            date: dto.date,
+            startTime,
+            endTime,
+            doctor,
+            specialty,
+            createdBy: idUser,
+          }),
+        );
+        const saved = await repository.save(blocks);
+        return {
+          durationMinutes: dto.durationMinutes!,
+          requestedPatients: plan.slots.length,
+          maxCapacity: plan.maxCapacity,
+          unusedMinutes: plan.unusedMinutes,
+          schedules: saved.map((block) => this.project({ ...block, doctor, specialty })),
+        };
+      }
       const saved = await repository.save(
         repository.create({ ...dto, doctor, specialty, createdBy: idUser }),
       );

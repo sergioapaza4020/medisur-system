@@ -14,9 +14,28 @@ export type Schedule = ScheduleCreate & {
 export type ScheduleSpecialties = PaginatedResponse<{ idSpecialty: number; name: string }>;
 
 export type ScheduleUpdate = ScheduleCreate & { isActive: boolean; expectedVersion: number };
+export type WorkdayCreate = ScheduleCreate & {
+  durationMinutes: number;
+  requestedPatients: number;
+  recurrenceType?: 'ONCE' | 'WEEKLY';
+  daysOfWeek?: number[];
+  endDate?: string | null;
+};
+export type WorkdayResult = {
+  idScheduleRule?: number;
+  nextOccurrences?: string[];
+  durationMinutes: number;
+  requestedPatients: number;
+  maxCapacity: number;
+  unusedMinutes: number;
+  schedules: Schedule[];
+};
 export type SchedulesPage = PaginatedResponse<Schedule>;
 
 export const schedulesService = {
+  async createWorkday(dto: WorkdayCreate): Promise<WorkdayResult> {
+    return (await apiClient.post<ApiResponse<WorkdayResult>>('/schedules', dto)).data.data;
+  },
   async mine(query: PaginationQuery): Promise<SchedulesPage> {
     return (await apiClient.get<SchedulesPage>('/schedules/mine', { params: query })).data;
   },

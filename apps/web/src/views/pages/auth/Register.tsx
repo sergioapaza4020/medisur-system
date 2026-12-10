@@ -210,7 +210,7 @@ const Register = ({ mode }: { mode: Mode }) => {
                   required
                   name={field}
                   id={`register-${field}`}
-                  label={{ name: 'Nombres', lastname: 'Apellidos', ci: 'Documento de identidad' }[field]}
+                  label={{ name: 'Nombres', lastname: 'Apellidos', ci: 'Cédula de Identidad (CI)' }[field]}
                   autoComplete={{ name: 'given-name', lastname: 'family-name', ci: 'off' }[field]}
                   value={form[field]}
                   onChange={(event) => change(field, event.target.value)}

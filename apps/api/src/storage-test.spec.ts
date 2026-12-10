@@ -29,10 +29,12 @@ describe('Internal storage smoke test', () => {
     request = jest
       .spyOn(global, 'fetch')
       .mockResolvedValueOnce(
-        new Response(storageTestImage(), { headers: { 'Content-Type': 'image/png' } }),
+        new Response(new Uint8Array(storageTestImage()), {
+          headers: { 'Content-Type': 'image/png' },
+        }),
       )
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
-      .mockResolvedValueOnce(new Response(storageTestImage()))
+      .mockResolvedValueOnce(new Response(new Uint8Array(storageTestImage())))
       .mockResolvedValueOnce(new Response(null, { status: 404 }));
   });
   afterEach(() => jest.restoreAllMocks());

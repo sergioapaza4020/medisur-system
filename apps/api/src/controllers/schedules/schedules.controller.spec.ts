@@ -19,6 +19,8 @@ describe('Schedule HTTP authorization and input validation', () => {
     availability: jest.fn(),
     update: jest.fn(),
     mine: jest.fn(),
+    rules: jest.fn(),
+    deactivateRule: jest.fn(),
   };
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -50,6 +52,67 @@ describe('Schedule HTTP authorization and input validation', () => {
     await request(server).post('/schedules').send({}).expect(403);
     expect(service.create).not.toHaveBeenCalled();
   });
+  it('protects rule listing/deactivation with the existing update permission and session identity', async () => {
+    permissions = ['schedule.create'];
+    await request(server).get('/schedules/rules').expect(403);
+    await request(server).patch('/schedules/rules/4/deactivate').expect(403);
+    permissions = ['schedule.update'];
+    await request(server).get('/schedules/rules').expect(200);
+    await request(server)
+      .patch('/schedules/rules/4/deactivate')
+      .send({ idDoctor: 999 })
+      .expect(200);
+    expect(service.deactivateRule).toHaveBeenCalledWith(4, 7);
+  });
+  it('accepts custom duration and weekly fields but ignores generated occurrences', async () => {
+    permissions = ['schedule.create'];
+    await request(server)
+      .post('/schedules')
+      .send({
+        idSpecialty: 2,
+        date: '2026-11-02',
+        startTime: '08:00',
+        endTime: '12:30',
+        durationMinutes: 25,
+        requestedPatients: 3,
+        recurrenceType: 'WEEKLY',
+        daysOfWeek: [1, 3, 5],
+        endDate: null,
+        occurrenceDates: ['2099-01-01'],
+      })
+      .expect(201);
+    expect(service.create).toHaveBeenCalledWith(
+      expect.objectContaining({ durationMinutes: 25, daysOfWeek: [1, 3, 5], endDate: null }),
+      7,
+    );
+    expect((service.create.mock.calls[0] as unknown[])[0]).not.toHaveProperty('occurrenceDates');
+  });
+  it.each([
+    { daysOfWeek: [] },
+    { daysOfWeek: [1, 1] },
+    { daysOfWeek: [7] },
+    { endDate: '2026-02-30' },
+    { durationMinutes: 14 },
+    { durationMinutes: 181 },
+  ])('rejects malformed recurrence input %j', async (invalid) => {
+    permissions = ['schedule.create'];
+    await request(server)
+      .post('/schedules')
+      .send({
+        idSpecialty: 2,
+        date: '2026-11-02',
+        startTime: '08:00',
+        endTime: '12:30',
+        durationMinutes: 25,
+        requestedPatients: 3,
+        recurrenceType: 'WEEKLY',
+        daysOfWeek: [1],
+        endDate: null,
+        ...invalid,
+      })
+      .expect(400);
+    expect(service.create).not.toHaveBeenCalled();
+  });
   it('accepts valid input and passes the authenticated identity', async () => {
     permissions = ['schedule.create'];
     await request(server)
@@ -64,6 +127,47 @@ describe('Schedule HTTP authorization and input validation', () => {
       .expect(201);
     expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ idSpecialty: 2 }), 7);
     expect((service.create.mock.calls[0] as unknown[])[0]).not.toHaveProperty('idDoctor');
+  });
+  it('passes workday inputs and discards client-generated capacity, slots and identity', async () => {
+    permissions = ['schedule.create'];
+    await request(server)
+      .post('/schedules')
+      .send({
+        idSpecialty: 2,
+        date: '2026-11-02',
+        startTime: '08:00',
+        endTime: '12:30',
+        durationMinutes: 30,
+        requestedPatients: 6,
+        maxCapacity: 999,
+        slots: [],
+        idDoctor: 999,
+      })
+      .expect(201);
+    const input = (service.create.mock.calls[0] as unknown[])[0];
+    expect(input).toMatchObject({ durationMinutes: 30, requestedPatients: 6 });
+    for (const key of ['idDoctor', 'slots', 'maxCapacity']) expect(input).not.toHaveProperty(key);
+  });
+  it.each([
+    { durationMinutes: 3, requestedPatients: 1 },
+    { durationMinutes: 30 },
+    { requestedPatients: 1 },
+    { durationMinutes: null, requestedPatients: null },
+    { durationMinutes: 20, requestedPatients: 1.5 },
+    { durationMinutes: 30, requestedPatients: 0 },
+  ])('rejects invalid or incomplete workday fields: %j', async (invalid) => {
+    permissions = ['schedule.create'];
+    await request(server)
+      .post('/schedules')
+      .send({
+        idSpecialty: 2,
+        date: '2026-11-02',
+        startTime: '08:00',
+        endTime: '12:30',
+        ...invalid,
+      })
+      .expect(400);
+    expect(service.create).not.toHaveBeenCalled();
   });
   it.each([
     { date: '2026-02-30' },

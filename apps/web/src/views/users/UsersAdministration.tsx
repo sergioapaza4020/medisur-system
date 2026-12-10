@@ -39,7 +39,7 @@ const labels = {
   email: 'Correo',
   name: 'Nombre',
   lastname: 'Apellido',
-  ci: 'Documento de identidad',
+  ci: 'Cédula de Identidad (CI)',
 };
 
 export function UserActions({
