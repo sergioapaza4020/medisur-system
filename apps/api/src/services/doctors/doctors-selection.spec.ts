@@ -60,7 +60,7 @@ describe('Operational doctor selection', () => {
     jest.spyOn(repository, 'createQueryBuilder').mockReturnValue(qb);
     jest.spyOn(qb, 'getManyAndCount').mockResolvedValue([
       [
-        {
+        repository.create({
           idDoctor: 4,
           user: {
             idUser: 10,
@@ -72,7 +72,7 @@ describe('Operational doctor selection', () => {
             password: 'secret',
           },
           createdBy: 7,
-        } as Doctor,
+        }),
       ],
       12,
     ]);
@@ -212,7 +212,7 @@ describe('Operational doctor selection', () => {
         },
         specialties: [],
       },
-    ] as Doctor[];
+    ].map((record) => repository.create(record));
     jest.spyOn(qb, 'getManyAndCount').mockResolvedValue([records, records.length]);
     const query = Object.assign(new PaginationQueryDto(), { page: 1, limit: 6 });
     const result = await service.getPublicPage(query);

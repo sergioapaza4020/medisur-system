@@ -204,7 +204,7 @@ describe('HU-AUTH-02 password reset over HTTP', () => {
   });
   const validate = (value: string) =>
     request(server).post('/api/auth/reset-password/validate').send({ token: value });
-  const reset = (value: unknown) => request(server).post('/api/auth/reset-password').send(value);
+  const reset = (value: object) => request(server).post('/api/auth/reset-password').send(value);
   const login = (value: string) =>
     request(server).post('/api/auth/login').send({ email: 'ana@example.com', password: value });
 
@@ -245,7 +245,7 @@ describe('HU-AUTH-02 password reset over HTTP', () => {
     await reset(body()).expect(200);
     expect(sessions[0].isActive).toBe(false);
     expect(sessions[0].revokedReason).toBe(SessionRevokeReasons.PASSWORD_CHANGED);
-    expect(sessions[0].revokedBy.idUser).toBe(1);
+    expect(sessions[0].revokedBy?.idUser).toBe(1);
     expect(sessions[0].revokedAt).toBeInstanceOf(Date);
     await request(server)
       .get('/api/auth/me')

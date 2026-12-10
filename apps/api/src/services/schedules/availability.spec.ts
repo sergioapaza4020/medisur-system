@@ -166,7 +166,6 @@ describe('Derived medical availability', () => {
       [
         {
           idSchedule: 9,
-          version: 1,
           doctor: { idDoctor: 3 },
           specialty: { idSpecialty: 2, name: 'Cardiología' },
           date: '2026-11-02',

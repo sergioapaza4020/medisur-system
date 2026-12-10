@@ -61,7 +61,18 @@ vi.mock('@mui/material', () => {
 });
 const patient = { idUser: 2, name: 'Luis', lastname: 'Patient', ci: '123' };
 const beneficiary = { idUser: 3, name: 'Ana', lastname: 'Doctor', ci: '456' };
-const grant = { idGrant: 9, patient, beneficiary } as ExtraordinaryGrant;
+const grant: ExtraordinaryGrant = {
+  idGrant: 9,
+  patient,
+  beneficiary,
+  type: 'AUTHORIZATION',
+  reason: 'Autorización documentada',
+  createdAt: '2026-11-02T12:00:00Z',
+  expiresAt: '2026-11-03T12:00:00Z',
+  revokedAt: null,
+  revocationReason: null,
+  state: 'ACTIVE',
+};
 function render(create = true) {
   mocks.index = 0;
   mocks.buttons.clear();

@@ -257,7 +257,7 @@ postgres('Workday persistence and HU-HOR-03 compatibility', () => {
     const { lastStart, lastEnd, ...input } = configuration;
     const result = await service.create({ ...dto(), ...input }, user.idUser);
     expect(result).toHaveProperty('schedules');
-    if (!('schedules' in result)) throw new Error('Expected workday result');
+    if (!result.schedules) throw new Error('Expected workday result');
     expect(result.schedules).toHaveLength(input.requestedPatients);
     expect(result.schedules[0].startTime).toBe('08:00');
     expect(result.schedules[input.requestedPatients - 1]).toMatchObject({

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import type * as ReactModule from 'react';
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MedicalAvailability from './MedicalAvailability';
 import AvailabilityCalendar from './AvailabilityCalendar';
@@ -94,7 +94,10 @@ async function load() {
   for (let i = 0; i < 12; i++) await Promise.resolve();
   return cleanup;
 }
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-02T12:00:00Z'));
   vi.clearAllMocks();
   mocks.denied.clear();
   mocks.select = null;
