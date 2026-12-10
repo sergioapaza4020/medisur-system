@@ -1,3 +1,4 @@
+import { ScheduleRule } from 'src/entities/schedules/schedule-rule.entity';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { Encounter } from 'src/entities/encounters/encounter.entity';
@@ -37,6 +38,7 @@ postgres('Encounter migration and persistence in PostgreSQL', () => {
       schema,
       extra: { options: `-c search_path=${schema},public` },
       entities: [
+        ScheduleRule,
         Encounter,
         MedicalRecord,
         Appointment,

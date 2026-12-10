@@ -1,3 +1,4 @@
+import { ScheduleRule } from 'src/entities/schedules/schedule-rule.entity';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
@@ -53,6 +54,7 @@ postgres('Appointment booking against PostgreSQL', () => {
       schema,
       extra: { options: `-c search_path=${schema},public`, max: 12 },
       entities: [
+        ScheduleRule,
         Appointment,
         ReschedulingProposal,
         Schedule,

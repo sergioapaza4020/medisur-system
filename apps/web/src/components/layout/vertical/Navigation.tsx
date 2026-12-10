@@ -8,7 +8,6 @@ import Link from 'next/link';
 
 // MUI Imports
 import { styled, useTheme } from '@mui/material/styles';
-import IconButton from '@mui/material/IconButton';
 
 // Component Imports
 import VerticalNav, { NavHeader } from '@menu/vertical-menu';
@@ -40,7 +39,7 @@ const StyledBoxForShadow = styled('div')(({ theme }) => ({
 const Navigation = () => {
   // Hooks
   const theme = useTheme();
-  const { isBreakpointReached, toggleVerticalNav } = useVerticalNav();
+  const { isBreakpointReached } = useVerticalNav();
 
   // Refs
   const shadowRef = useRef(null);
@@ -68,19 +67,6 @@ const Navigation = () => {
         <Link href='/dashboard' aria-label='MEDISUR, inicio'>
           <Logo />
         </Link>
-        <IconButton
-          aria-label={isBreakpointReached ? 'Cerrar navegación' : 'Ocultar navegación'}
-          onClick={() => toggleVerticalNav(isBreakpointReached ? false : undefined)}
-          sx={{
-            width: 36,
-            height: 36,
-            borderRadius: 2,
-            color: 'text.secondary',
-            '&:hover': { bgcolor: 'primary.lighterOpacity', color: 'primary.main' },
-          }}
-        >
-          <i aria-hidden='true' className={isBreakpointReached ? 'ri-close-line' : 'ri-arrow-left-double-line'} />
-        </IconButton>
       </NavHeader>
       <StyledBoxForShadow ref={shadowRef} />
       <VerticalMenu scrollMenu={scrollMenu} />

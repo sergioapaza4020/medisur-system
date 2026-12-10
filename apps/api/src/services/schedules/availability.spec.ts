@@ -1,3 +1,4 @@
+import { ScheduleRecurrenceService } from './schedule-recurrence.service';
 import { DataSource } from 'typeorm';
 import { Doctor } from 'src/entities/doctors/doctors.entity';
 import { User } from 'src/entities/users/users.entity';
@@ -31,6 +32,9 @@ describe('Derived medical availability', () => {
   beforeAll(async () => {
     await source.prepare();
   });
+  beforeEach(() =>
+    jest.spyOn(ScheduleRecurrenceService.prototype, 'materialize').mockResolvedValue(),
+  );
   afterEach(() => jest.restoreAllMocks());
 
   it('filters inactive/deleted doctors, accounts, roles, specialties and schedules in SQL before pagination', async () => {

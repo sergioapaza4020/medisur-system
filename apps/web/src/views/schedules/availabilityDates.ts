@@ -32,3 +32,9 @@ export function displayDate(date: string, options: Intl.DateTimeFormatOptions) {
     new Date(`${date}T12:00:00Z`),
   );
 }
+
+export const PAST_SCHEDULE_EDIT_MESSAGE = 'No se pueden modificar horarios cuya fecha ya pasó.';
+
+export function isPastScheduleDate(date: string, today = boliviaToday()) {
+  return date < today;
+}

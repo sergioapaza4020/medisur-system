@@ -1,3 +1,4 @@
+import { ScheduleRule } from 'src/entities/schedules/schedule-rule.entity';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { ForbiddenException } from '@nestjs/common';
@@ -54,6 +55,7 @@ postgres('Clinical read isolation and access context in PostgreSQL', () => {
       schema,
       extra: { options: `-c search_path=${schema},public` },
       entities: [
+        ScheduleRule,
         MedicalRecordAccess,
         ExtraordinaryGrant,
         MedicalRecord,

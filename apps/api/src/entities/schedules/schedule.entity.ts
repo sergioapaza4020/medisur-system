@@ -5,12 +5,17 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
   VersionColumn,
+  Index,
 } from 'typeorm';
 import { BaseEntity } from '@common/entities/base.entity';
 import { Doctor } from '../doctors/doctors.entity';
 import { Specialty } from '../specialties/specialties.entity';
 
 @Entity('schedules')
+@Index('UQ_schedule_rule_slot', ['idScheduleRule', 'date', 'startTime'], {
+  unique: true,
+  where: '"id_schedule_rule" IS NOT NULL',
+})
 export class Schedule extends BaseEntity {
   @PrimaryGeneratedColumn({ name: 'id_schedule' })
   idSchedule: number;
@@ -25,6 +30,9 @@ export class Schedule extends BaseEntity {
 
   @VersionColumn({ type: 'integer' })
   version: number;
+
+  @Column({ name: 'id_schedule_rule', type: 'integer', nullable: true })
+  idScheduleRule: number | null;
 
   @Column({ type: 'date' })
   date: string;

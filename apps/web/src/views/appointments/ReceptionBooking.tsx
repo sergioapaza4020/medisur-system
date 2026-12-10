@@ -68,7 +68,7 @@ function ReceptionBookingFlow() {
       {selected ? (
         <>
           <Alert severity='info'>
-            Paciente seleccionado: {selected.name} {selected.lastname} · Documento: {selected.ci}
+            Paciente seleccionado: {selected.name} {selected.lastname} · Cédula de Identidad (CI): {selected.ci}
           </Alert>
           <Button
             onClick={() => {
@@ -95,7 +95,7 @@ function ReceptionBookingFlow() {
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <TextField
                     fullWidth
-                    label='Nombre o documento del paciente'
+                    label='Nombre o CI del paciente'
                     value={search}
                     inputProps={{ maxLength: 200 }}
                     helperText='Ingresa al menos 3 caracteres'
@@ -129,7 +129,7 @@ function ReceptionBookingFlow() {
                           <thead>
                             <tr>
                               <th>Paciente</th>
-                              <th>Documento</th>
+                              <th>CI</th>
                               <th>Acción</th>
                             </tr>
                           </thead>

@@ -210,7 +210,7 @@ describe('Administrative patient registration', () => {
     });
     render();
     await mocks.forms[1]();
-    expect(render()).toContain('Ya existe una cuenta');
+    expect(render()).toContain('Ya existe una cuenta con ese correo electrónico o CI');
     expect(mocks.states[5]).toEqual({ ...valid, password: '' });
     expect(mocks.states[9]).toBe(false);
     mocks.fields.get('password')?.onChange?.({ target: { value: 'Segura123' } });

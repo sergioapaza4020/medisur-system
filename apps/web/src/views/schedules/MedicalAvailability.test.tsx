@@ -104,6 +104,19 @@ beforeEach(() => {
   mocks.availability.mockResolvedValue({ data: [], meta: { totalPages: 0 } });
 });
 describe('Medical availability calendar', () => {
+  it('clears doctor, date and results when the shared selector invalidates a specialty', async () => {
+    mocks.availability.mockResolvedValue({ data: [block], meta: { totalPages: 1 } });
+    await load();
+    render();
+    mocks.select?.(null, specialty);
+    expect(mocks.states[0]).toBeNull();
+    expect(mocks.states[2]).toBe('');
+    expect(mocks.states[3]).toBeNull();
+    mocks.availability.mockClear();
+    await load();
+    expect(mocks.availability).not.toHaveBeenCalled();
+    expect(render()).toContain('Selecciona un médico');
+  });
   it.each(['schedule.get-availability', 'doctor.get-by-specialty'])('requires %s', (permission) => {
     mocks.denied.add(permission);
     expect(render()).toContain('No tienes permiso');

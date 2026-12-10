@@ -10,6 +10,7 @@ import { schedulesService } from '@/services/schedules/schedulesService';
 import type { Schedule, SchedulesPage } from '@/services/schedules/schedulesService';
 import type { PaginationQuery } from '@/types/pagination';
 import { getApiErrorMessage } from '@/utils/http/getApiErrorMessage';
+import { boliviaToday, isPastScheduleDate, PAST_SCHEDULE_EDIT_MESSAGE } from './availabilityDates';
 import ScheduleRegistration from './ScheduleRegistration';
 import tableStyles from '@core/styles/table.module.css';
 
@@ -51,6 +52,7 @@ export default function SchedulesManagement() {
     };
   }, [allowed, query, refresh]);
 
+  const today = boliviaToday();
   if (!allowed) return <Alert severity='warning'>No tienes permiso para modificar horarios.</Alert>;
   if (selected)
     return (
@@ -115,8 +117,9 @@ export default function SchedulesManagement() {
                             <td>{schedule.isActive ? 'Activo' : 'Inactivo'}</td>
                             <td>
                               <Button
+                                disabled={isPastScheduleDate(schedule.date, today)}
                                 onClick={() => {
-                                  if (hasPermission('schedule.update')) {
+                                  if (hasPermission('schedule.update') && !isPastScheduleDate(schedule.date)) {
                                     setSuccess('');
                                     setSelected(schedule);
                                   }
@@ -124,6 +127,11 @@ export default function SchedulesManagement() {
                               >
                                 {`Modificar horario ${schedule.idSchedule}`}
                               </Button>
+                              {isPastScheduleDate(schedule.date, today) && (
+                                <Typography variant='caption' display='block' color='text.secondary'>
+                                  {PAST_SCHEDULE_EDIT_MESSAGE}
+                                </Typography>
+                              )}
                             </td>
                           </tr>
                         ))}

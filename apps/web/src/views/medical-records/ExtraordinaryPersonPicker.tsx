@@ -68,7 +68,7 @@ export default function ExtraordinaryPersonPicker({
     <>
       {selected && (
         <Typography>
-          {label}: {selected.name} {selected.lastname} · Documento: {selected.ci}
+          {label}: {selected.name} {selected.lastname} · Cédula de Identidad (CI): {selected.ci}
         </Typography>
       )}
       <Button disabled={disabled} onClick={() => setOpen(true)}>
@@ -79,7 +79,7 @@ export default function ExtraordinaryPersonPicker({
         <DialogContent>
           <Stack spacing={2}>
             <TextField
-              label='Nombre o documento'
+              label='Nombre o CI'
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               slotProps={{ htmlInput: { maxLength: 200 } }}

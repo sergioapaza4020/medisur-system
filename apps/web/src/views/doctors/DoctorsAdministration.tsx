@@ -159,7 +159,7 @@ export default function DoctorsAdministration() {
                       <tr>
                         <th>Nombre</th>
                         <th>Correo</th>
-                        <th>Documento</th>
+                        <th>CI</th>
                         <th>Especialidades</th>
                         <th>Perfil</th>
                         <th>Cuenta</th>

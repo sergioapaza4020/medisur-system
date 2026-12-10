@@ -31,6 +31,10 @@ export interface DoctorSelection {
 }
 export type SpecialtySelection = Pick<Specialty, 'idSpecialty' | 'name'>;
 export type DoctorSelectionPage = PaginatedResponse<DoctorSelection>;
+export interface OperationalSpecialtySelection extends SpecialtySelection {
+  hasActiveDoctors: boolean;
+}
+export type OperationalSpecialtySelectionPage = PaginatedResponse<OperationalSpecialtySelection>;
 export type SpecialtySelectionPage = PaginatedResponse<SpecialtySelection>;
 
 export interface PublicDoctor extends DoctorSelection {

@@ -13,3 +13,7 @@ export interface PublicDoctor extends DoctorSelection {
   avatarUrl: string | null;
   specialties: SpecialtySelection[];
 }
+
+export interface OperationalSpecialtySelection extends SpecialtySelection {
+  hasActiveDoctors: boolean;
+}

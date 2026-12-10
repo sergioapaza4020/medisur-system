@@ -1,9 +1,19 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '@core/decorators/permissions/permissions.decorator';
 import { CurrentUser } from '@core/decorators/current-user/current-user.decorator';
 import type { JwtPayload } from '@common/types/jwt-payload.type';
-import { CreateScheduleDto } from 'src/dtos/schedules/create-schedule.dto';
+import { RegisterScheduleDto } from 'src/dtos/schedules/register-schedule.dto';
 import { PaginationQueryDto } from 'src/dtos/common/pagination-query.dto';
 import { AvailabilityQueryDto } from 'src/dtos/schedules/availability-query.dto';
 import { UpdateScheduleDto } from 'src/dtos/schedules/update-schedule.dto';
@@ -15,6 +25,18 @@ import { SchedulesService } from 'src/services/schedules/schedules.service';
 @Controller('schedules')
 export class SchedulesController {
   constructor(private readonly service: SchedulesService) {}
+
+  @Get('rules')
+  @Permissions('schedule.update')
+  rules(@CurrentUser() user: JwtPayload, @Query() query: PaginationQueryDto) {
+    return this.service.rules(user.idUser, query);
+  }
+
+  @Patch('rules/:id/deactivate')
+  @Permissions('schedule.update')
+  deactivateRule(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtPayload) {
+    return this.service.deactivateRule(id, user.idUser);
+  }
 
   @Get('editing-specialties')
   @Permissions('schedule.update')
@@ -50,7 +72,7 @@ export class SchedulesController {
   }
 
   @Post()
-  create(@Body() dto: CreateScheduleDto, @CurrentUser() user: JwtPayload) {
+  create(@Body() dto: RegisterScheduleDto, @CurrentUser() user: JwtPayload) {
     return this.service.create(dto, user.idUser);
   }
 }
